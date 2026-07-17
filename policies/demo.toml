@@ -1,0 +1,25 @@
+[policy]
+name = "portfolio-zero-trust"
+default_action = "deny"
+max_argument_bytes = 4096
+secret_action = "deny"
+prompt_injection_action = "deny"
+
+[[rules]]
+id = "workspace-read"
+tool = "read_file"
+action = "allow"
+path_roots = ["../workspace"]
+
+[[rules]]
+id = "github-api"
+tool = "fetch_url"
+action = "allow"
+url_domains = ["api.github.com"]
+deny_private_networks = true
+
+[[rules]]
+id = "shell-needs-human"
+tool = "run_command"
+action = "approval"
+
