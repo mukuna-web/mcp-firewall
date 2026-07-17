@@ -116,6 +116,7 @@ its subdomains. An approval decision pauses execution; it never silently becomes
 demo/
 ├── decisions.jsonl       # sanitized policy decisions
 ├── audit.jsonl           # append-only hash chain
+├── firewall-report.csv   # allowlisted decision evidence
 ├── firewall-report.json  # machine-readable summary
 └── firewall-report.html  # portable dashboard
 ```
@@ -146,7 +147,20 @@ mcp-firewall/
 - Audit integrity detects changes after creation; external signing or durable remote storage is
   needed to defend against deletion or full-log replacement.
 
+## Responsible operations
+
+The scan is local and reports are explainable: every row names the matched rule and reasons. The
+HTML dashboard has an expandable evidence table and print styling for browser Print/PDF; the CSV
+contains only request ID, tool, action, rule, and redacted reasons. Malformed or incomplete tool
+requests are rejected and unknown tools are default-denied—this is the execution-safe equivalent
+of abstention. Approval decisions pause execution for a human authority.
+
+- [Privacy and local analysis](PRIVACY.md)
+- [Operator training](docs/OPERATOR_TRAINING.md)
+- [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md)
+- [Counterfactual and fairness checks](docs/FAIRNESS_AND_COUNTERFACTUALS.md)
+- [Operational metrics](docs/METRICS.md)
+
 ## License
 
 MIT.
-

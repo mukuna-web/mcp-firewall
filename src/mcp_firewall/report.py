@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import html
 import json
 from collections import Counter
@@ -7,6 +8,14 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mcp_firewall.models import Decision
+
+_SPREADSHEET_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def _csv_cell(value: object) -> object:
+    if isinstance(value, str) and value.startswith(_SPREADSHEET_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
 
 
 def write_report(decisions: Sequence[Decision], output: Path) -> Path:
@@ -20,6 +29,23 @@ def write_report(decisions: Sequence[Decision], output: Path) -> Path:
     output.parent.mkdir(parents=True, exist_ok=True)
     json_path = output.with_suffix(".json")
     json_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    csv_path = output.with_suffix(".csv")
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(("request_id", "tool", "action", "rule_id", "reasons"))
+        writer.writerows(
+            tuple(
+                _csv_cell(value)
+                for value in (
+                    decision.request_id,
+                    decision.tool,
+                    decision.action,
+                    decision.rule_id or "default",
+                    "; ".join(decision.reasons),
+                )
+            )
+            for decision in decisions
+        )
     cards = "".join(
         f'<article class="{action}"><strong>{count}</strong><span>{action}</span></article>'
         for action, count in summary.items()
@@ -45,10 +71,10 @@ article.allow {{ border-color:#26785c }} article.approval {{ border-color:#8b6b2
 .scroll {{ overflow:auto; border:1px solid #29443c; border-radius:14px }} table {{ width:100%; border-collapse:collapse; background:#0c1915 }} th,td {{ padding:12px; text-align:left; border-bottom:1px solid #29443c }}
 .pill {{ padding:4px 9px; border-radius:999px; font-weight:700 }} .pill.allow {{ color:#75e4ba; background:#163f32 }} .pill.approval {{ color:#ffd87a; background:#4b3b17 }} .pill.deny {{ color:#ff9faa; background:#4b2028 }}
 footer {{ color:#8da79e; margin-top:28px }} @media(max-width:620px) {{ .cards {{ grid-template-columns:1fr }} }}
+summary {{ cursor:pointer; color:#59d2a9; margin:12px 0 }} @media print {{ :root {{ color-scheme:light }} body {{ padding:0 }} }}
 </style></head><body><p class="eyebrow">Zero-trust tool policy</p><h1>MCP Firewall</h1>
 <p>Policy decisions for MCP JSON-RPC tool calls, with redacted tamper-evident evidence.</p>
-<section class="cards">{cards}</section><div class="scroll"><table><thead><tr><th>ID</th><th>Tool</th><th>Action</th><th>Rule</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table></div>
+<section class="cards">{cards}</section><details open><summary>Decision evidence</summary><div class="scroll"><table><thead><tr><th>ID</th><th>Tool</th><th>Action</th><th>Rule</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table></div></details>
 <footer>Approval means execution is paused until an external human or policy authority approves it.</footer></body></html>"""
     output.write_text(document, encoding="utf-8")
     return json_path
-

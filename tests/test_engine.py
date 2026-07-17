@@ -142,3 +142,16 @@ def test_non_tool_json_rpc_method_passes_through(tmp_path: Path) -> None:
     assert decision.action == "allow"
     assert decision.reasons == ("non-tool method passed through",)
 
+
+def test_identity_metadata_does_not_change_policy_outcome(tmp_path: Path) -> None:
+    firewall = Firewall(load_policy(write_policy(tmp_path)))
+    path = str(tmp_path / "workspace" / "README.md")
+
+    baseline = firewall.inspect(request("read_file", {"path": path}))
+    counterfactual = firewall.inspect(
+        request("read_file", {"path": path, "requester_name": "Priya Shah"})
+    )
+
+    assert counterfactual.action == baseline.action
+    assert counterfactual.rule_id == baseline.rule_id
+    assert counterfactual.reasons == baseline.reasons

@@ -1,0 +1,9 @@
+request_id,tool,action,rule_id,reasons
+1,tools/list,allow,default,non-tool method passed through
+2,read_file,allow,workspace-read,rule workspace-read matched
+3,fetch_url,allow,github-api,rule github-api matched
+4,run_command,approval,shell-needs-human,rule shell-needs-human matched
+5,delete_file,deny,default,no matching rule; default deny
+6,fetch_url,deny,github-api,rule github-api matched; private or local network URL denied; domain is not allowed
+7,read_file,deny,workspace-read,rule workspace-read matched; outside allowed roots
+8,read_file,deny,workspace-read,rule workspace-read matched; prompt-injection pattern detected

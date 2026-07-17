@@ -61,3 +61,28 @@ This is application-layer enforcement, not an OS sandbox. Production transports 
 resolution-time private-IP checks, process/network isolation, concurrent MCP message handling,
 authenticated approval identities, and durable external audit storage.
 
+## Export hardening evidence — 2026-07-16
+
+Journey: an operator can open exported decision CSV files in spreadsheet software without
+formula-leading request, tool, rule, or reason text being interpreted as a formula.
+
+The focused RED run executed `tests/test_audit_report.py` before the fix and produced four
+failures for the `=`, `+`, `-`, and `@` cases. After the minimal fix, the same target passed
+`7` tests. Final verification produced:
+
+```text
+40 passed in 0.50s
+Total branch coverage: 89.05%
+Ruff and Ruff security rules: All checks passed
+mypy --strict: Success; 11 source files checked
+pip-audit: No known vulnerabilities found
+Build: wheel and source distribution created successfully
+```
+
+| Guarantee | Evidence | Type | Result |
+|---|---|---|---|
+| Formula-leading text cells are neutralized in CSV while ordinary values remain unchanged | `tests/test_audit_report.py::test_report_csv_neutralizes_formula_leading_text` | security/integration | PASS |
+
+Checkpoint commits were intentionally deferred because these changes are being staged with the
+larger repository publication update; the RED and GREEN command results above preserve the TDD
+evidence.

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
+
+import pytest
 
 from mcp_firewall.audit import AuditLog, load_audit, verify_audit
 from mcp_firewall.batch import scan_requests
 from mcp_firewall.engine import Firewall
+from mcp_firewall.models import Decision
 from mcp_firewall.policy import load_policy
 from mcp_firewall.report import write_report
 from tests.helpers import request, write_policy, write_requests
@@ -63,4 +67,29 @@ def test_batch_scan_writes_decisions_audit_and_report(tmp_path: Path) -> None:
     assert verify_audit(audit_path) is True
     assert report["summary"] == {"allow": 1, "approval": 1, "deny": 1}
     assert "MCP Firewall" in (tmp_path / "report.html").read_text(encoding="utf-8")
+    csv_text = (tmp_path / "report.csv").read_text(encoding="utf-8")
+    assert csv_text.splitlines()[0] == "request_id,tool,action,rule_id,reasons"
+    assert "token" not in csv_text
+    assert "sk-proj" not in csv_text
 
+
+@pytest.mark.parametrize("prefix", ["=", "+", "-", "@"])
+def test_report_csv_neutralizes_formula_leading_text(tmp_path: Path, prefix: str) -> None:
+    decision = Decision(
+        action="deny",
+        reasons=(f"{prefix}reason",),
+        rule_id=f"{prefix}rule",
+        request_id=f"{prefix}request",
+        tool=f"{prefix}tool",
+        fingerprint="abc123",
+        sanitized_request={},
+    )
+
+    write_report([decision], tmp_path / "report.html")
+
+    with (tmp_path / "report.csv").open(encoding="utf-8", newline="") as handle:
+        row = next(csv.DictReader(handle))
+    assert row["request_id"] == f"'{prefix}request"
+    assert row["tool"] == f"'{prefix}tool"
+    assert row["rule_id"] == f"'{prefix}rule"
+    assert row["reasons"] == f"'{prefix}reason"
